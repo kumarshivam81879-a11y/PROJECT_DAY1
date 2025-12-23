@@ -1,0 +1,406 @@
+import { useEffect, useState } from "react";
+
+export default function App() {
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [image, setImage] = useState(null);
+  const [platforms, setPlatforms] = useState([]);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [posts, setPosts] = useState([]);
+
+  /* Load from LocalStorage */
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("scheduledPosts"));
+    if (saved) setPosts(saved);
+  }, []);
+
+  /* Save to LocalStorage */
+  useEffect(() => {
+    localStorage.setItem("scheduledPosts", JSON.stringify(posts));
+  }, [posts]);
+
+  const togglePlatform = (platform) => {
+    setPlatforms((prev) =>
+      prev.includes(platform)
+        ? prev.filter((p) => p !== platform)
+        : [...prev, platform]
+    );
+  };
+
+  const handleImage = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => setImage(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const schedulePost = () => {
+    if (!title || !content || platforms.length === 0 || !date || !time) {
+      alert("Please fill all required fields");
+      return;
+    }
+
+    const newPost = {
+      id: Date.now(),
+      title,
+      content,
+      image,
+      platforms,
+      date,
+      time,
+    };
+
+    setPosts([newPost, ...posts]);
+    setTitle("");
+    setContent("");
+    setImage(null);
+    setPlatforms([]);
+    setDate("");
+    setTime("");
+  };
+
+  const deletePost = (id) => {
+    setPosts(posts.filter((p) => p.id !== id));
+  };
+
+  return (
+    <div className="app">
+      <h1>Social Media Scheduler</h1>
+      <p className="subtitle">
+        Plan and schedule your social media content in one place
+      </p>
+
+      <div className="container">
+        {/* CREATE POST */}
+        <div className="card">
+          <h3>Create New Post</h3>
+
+          <label>Title</label>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Enter post title"
+          />
+
+          <label>Content</label>
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="What's on your mind?"
+          />
+
+          <label>Image (optional)</label>
+          <div className="image-box">
+            {image ? <img src={image} alt="preview" /> : <span>No image selected</span>}
+          </div>
+
+          <div className="upload-section">
+  <label className="upload-btn">
+    <i className="fa-solid fa-cloud-arrow-up"></i> Upload Image
+    <input type="file" hidden onChange={handleImage} />
+  </label>
+</div>
+
+<div className="platform-section">
+  <label>Platforms</label>
+  <div className="platforms">
+    {["Twitter/X", "Facebook", "Instagram", "LinkedIn"].map((p) => (
+      <button
+        key={p}
+        className={platforms.includes(p) ? "active" : ""}
+        onClick={() => togglePlatform(p)}
+      >
+        {p}
+      </button>
+    ))}
+  </div>
+</div>
+
+
+          <div className="datetime">
+            <div>
+              <label>Date</label>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <div>
+              <label>Time</label>
+              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </div>
+          </div>
+
+          <button className="schedule" onClick={schedulePost}>
+            Schedule Post
+          </button>
+        </div>
+
+        {/* SCHEDULED POSTS */}
+        <div className="card">
+          <h3>Scheduled Posts</h3>
+
+          {posts.length === 0 ? (
+            <p className="empty">No posts scheduled. Create your first post!</p>
+          ) : (
+            posts.map((post) => (
+              <div key={post.id} className="post">
+                <div className="post-header">
+                  <strong>{post.title}</strong>
+                  <span>{post.date} • {post.time}</span>
+                </div>
+
+                <p>{post.content}</p>
+
+                {post.image && <img src={post.image} alt="post" />}
+
+                <div className="post-footer">
+                  <div className="tags">
+                    {post.platforms.map((p) => (
+                      <span key={p}>{p}</span>
+                    ))}
+                  </div>
+                  <i
+                    className="fa-solid fa-trash"
+                    onClick={() => deletePost(post.id)}
+                  ></i>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* STYLES */}
+      <style>{`
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  background: #f5f7fb;
+}
+
+.app {
+  padding: 40px 20px;
+  max-width: 1200px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  color: #1f3bb3;
+  font-size: 36px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #666;
+  margin-bottom: 40px;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+.card {
+  background-color: #ffffff !important;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+}
+
+
+.card h3 {
+  margin-bottom: 25px;
+}
+
+label,
+.card h3,
+.post p,
+.post strong {
+  color: #111827 !important;
+}
+
+
+input,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+
+  /* 🔥 FIX */
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: #1f3bb3;
+  box-shadow: 0 0 0 2px rgba(31,59,179,0.15);
+}
+
+textarea {
+  height: 90px;
+  resize: none;
+}
+
+.image-box {
+  margin-top: 8px;
+  height: 160px;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafafa;
+}
+
+.image-box span {
+  color: #999;
+}
+
+.image-box img {
+  max-height: 100%;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.upload-btn {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #1f3bb3;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.upload-btn:hover {
+  background: #dbe4ff;
+}
+
+.platforms {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.platforms button {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #e3e3e3;
+  background: #f9fafb;
+  cursor: pointer;
+  font-size: 13px;
+
+  /* 🔥 FIX */
+  color: #111827 !important;
+}
+
+.platforms button.active {
+  background: #1f3bb3;
+  border-color: #1f3bb3;
+
+  /* 🔥 FIX */
+  color: #ffffff !important;
+}
+
+
+.datetime {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.schedule {
+  margin-top: 25px;
+  width: 100%;
+  padding: 12px;
+  background: #1f3bb3;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.schedule:hover {
+  background: #1831a8;
+}
+
+.empty {
+  text-align: center;
+  color: #888;
+  margin-top: 60px;
+}
+
+.post {
+  border: 1px solid #e3e3e3;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 15px;
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #555;
+}
+
+.post img {
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 8px;
+}
+
+.post-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+
+input[type="date"],
+input[type="time"] {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+.tags span {
+  background: #eef2ff;
+  color: #1f3bb3;
+  padding: 4px 10px;
+  margin-right: 5px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.fa-trash {
+  color: #e74c3c;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+}
+      `}</style>
+    </div>
+  );
+}
